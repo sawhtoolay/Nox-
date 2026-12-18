@@ -1,5 +1,5 @@
 
-name: Build NoX Voice APK
+name: Build NoX Voice APk
 
 on:
   workflow_dispatch:
