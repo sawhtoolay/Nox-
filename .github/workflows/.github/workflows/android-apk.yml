@@ -33,32 +33,43 @@ jobs:
         run: |
           unzip -o NoX.zip -d project
           SETTINGS=$(find project -name settings.gradle.kts -print -quit)
-          if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle.kts not found"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          test -n "$SETTINGS"
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> $GITHUB_ENV
 
-      - name: Fix Java Kotlin Target
+      - name: Fix JVM Targets
         run: |
           python3 - <<'PY'
           import os
-          import re
           from pathlib import Path
 
           p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
           s = p.read_text()
+
           block = """
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
           """
-          if "compileOptions {" not in s:
-              s = s.replace("android {", "android {" + block, 1)
+
+          import re
+          if "compileOptions {" in s:
+              s = re.sub(r"compileOptions\s*\{.*?\}", """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              """, s, count=1, flags=re.S)
           else:
-              s = re.sub(r"compileOptions\s*\{.*?\}", block.strip(), s, count=1, flags=re.S)
+              s = s.replace("android {", "android {\n" + block, 1)
+
+          if "kotlinOptions {" not in s:
+              s = s.replace("android {", "android {\n    kotlinOptions { jvmTarget = \"17\" }\n", 1)
+
           p.write_text(s)
           PY
 
