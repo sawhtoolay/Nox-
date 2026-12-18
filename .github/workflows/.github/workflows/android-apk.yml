@@ -40,35 +40,33 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+          import re
           from pathlib import Path
 
           p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
           s = p.read_text()
 
-          block = """
-              compileOptions {
+          s = re.sub(
+              r'compileOptions\s*\{.*?\}',
+              '''compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          """
-
-          import re
-          if "compileOptions {" in s:
-              s = re.sub(r"compileOptions\s*\{.*?\}", """
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              """, s, count=1, flags=re.S)
-          else:
-              s = s.replace("android {", "android {\n" + block, 1)
+              }''',
+              s, count=1, flags=re.S
+          )
 
           if "kotlinOptions {" not in s:
-              s = s.replace("android {", "android {\n    kotlinOptions { jvmTarget = \"17\" }\n", 1)
+              s = s.replace(
+                  "android {",
+                  'android {\n    kotlinOptions { jvmTarget = "17" }',
+                  1
+              )
+          else:
+              s = re.sub(
+                  r'kotlinOptions\s*\{.*?\}',
+                  'kotlinOptions { jvmTarget = "17" }',
+                  s, count=1, flags=re.S
+              )
 
           p.write_text(s)
           PY
